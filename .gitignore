@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# 避免误提交个人视频片段（保留示例模板与说明）
+clips/me_*.js
+clips/user.js
+clips/malong.js
+clips/coach.js
+clips/_archive/
