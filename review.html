@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>乒乓球动作复盘器</title>
+<style>
+  :root {
+    --bg: #f6f4ef;
+    --panel: #ffffff;
+    --panel2: #f3f1eb;
+    --panel3: #e9e6de;
+    --border: rgba(28, 25, 23, 0.09);
+    --border-strong: rgba(28, 25, 23, 0.16);
+    --text: #1c1917;
+    --text-soft: #44403c;
+    --muted: #78716c;
+    --green: #1f8a5b;
+    --green-fill: #1f8a5b;
+    --green-soft: #f2faf6;
+    --green-line: rgba(31, 138, 91, 0.34);
+    --red: #c94a4a;
+    --red-soft: #fdf4f4;
+    --red-line: rgba(201, 74, 74, 0.34);
+    --amber: #b57614;
+    --amber-soft: #fdf7ea;
+    --blue: #2f6fb0;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", sans-serif;
+    font-size: 13px;
+    line-height: 1.5;
+    padding: 12px 16px 32px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1460px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 14px;
+    box-shadow: 0 1px 3px rgba(28, 25, 23, 0.05);
+  }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .between { justify-content: space-between; }
+  .nowrap { flex-wrap: nowrap; }
+  .sub { font-size: 12px; color: var(--muted); }
+  .title-block { display: flex; align-items: baseline; gap: 9px; min-width: 0; }
+  h1 { margin: 0; font-size: 15.5px; font-weight: 600; letter-spacing: 0.1px; white-space: nowrap; color: var(--text); }
+  .ver-tag {
+    font-size: 11px; font-weight: 500; color: var(--muted);
+    background: var(--panel2); border: 1px solid var(--border);
+    padding: 1px 7px; border-radius: 6px; white-space: nowrap;
+  }
+
+  /* 控件 */
+  select, input[type="number"], input[type="text"] {
+    background: var(--panel2); color: var(--text);
+    border: 1px solid var(--border-strong); border-radius: 8px;
+    padding: 5px 9px; font-size: 12.5px; outline: none;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  select:hover, input[type="number"]:hover, input[type="text"]:hover { background: var(--panel3); }
+  select:focus, input[type="number"]:focus, input[type="text"]:focus { border-color: var(--blue); }
+  button, .btn {
+    background: var(--panel2); color: var(--text-soft);
+    border: 1px solid var(--border); border-radius: 8px;
+    padding: 5px 11px; font-size: 12.5px; font-weight: 500; cursor: pointer;
+    transition: background 0.14s, border-color 0.14s, color 0.14s;
+    display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  }
+  button:hover, .btn:hover { border-color: var(--border-strong); background: var(--panel3); color: var(--text); }
+  button.active { background: #292524; border-color: #292524; color: #fff; font-weight: 600; }
+  button.primary { background: var(--green-fill); border-color: #19744c; color: #fff; font-weight: 600; }
+  button.primary:hover { background: #19744c; border-color: #156240; color: #fff; }
+  button.ghost-btn { background: transparent; border-color: var(--border); color: var(--muted); }
+  button.ghost-btn:hover { color: var(--text); background: var(--panel2); }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+  .seg {
+    display: inline-flex; background: #ece9e1; border: 1px solid var(--border);
+    border-radius: 9px; padding: 2px; gap: 2px;
+  }
+  .seg button {
+    border: none; background: transparent; padding: 4px 10px;
+    border-radius: 7px; font-size: 12px; color: var(--muted); font-weight: 500;
+  }
+  .seg button:hover { color: var(--text); background: rgba(28, 25, 23, 0.04); }
+  .seg button.active {
+    background: #ffffff; color: var(--text); font-weight: 600;
+    box-shadow: 0 1px 2px rgba(28, 25, 23, 0.10), inset 0 0 0 1px rgba(28, 25, 23, 0.06);
+  }
+
+  .badge {
+    padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+    letter-spacing: 0.1px;
+  }
+  .badge.green { background: #eaf6f0; color: #166534; border: 1px solid rgba(31, 138, 91, 0.25); }
+  .badge.red { background: #fceeee; color: #b42318; border: 1px solid rgba(201, 74, 74, 0.28); }
+  .badge.blue { background: #edf4fb; color: #1e5a99; border: 1px solid rgba(47, 111, 176, 0.24); }
+  .badge.amber { background: #fcf4e3; color: #8c5608; border: 1px solid rgba(181, 118, 20, 0.26); }
+  .badge.clickable { cursor: pointer; }
+  .badge.clickable:hover { filter: brightness(0.96); }
+
+  .chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 9px; border-radius: 7px; cursor: pointer;
+    background: var(--panel2); border: 1px solid var(--border);
+    font-size: 12px; color: var(--text-soft); user-select: none; white-space: nowrap;
+    transition: border-color 0.14s, background 0.14s, color 0.14s;
+  }
+  .chip:hover { border-color: var(--border-strong); background: var(--panel3); color: var(--text); }
+  .chip input { accent-color: var(--green); cursor: pointer; margin: 0; width: 13px; height: 13px; }
+
+  /* 顶部栏 */
+  .topbar { padding: 8px 14px; gap: 10px; }
+  .sel-pill { display: inline-flex; align-items: center; gap: 6px; }
+  .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+  .dot.g { background: var(--green); }
+  .dot.r { background: var(--red); }
+
+  /* 舞台区 */
+  .stage-card { padding: 10px 12px 11px; display: flex; flex-direction: column; gap: 10px; }
+  .overlay-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
+  }
+  .stage-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: stretch; }
+  @media (max-width: 860px) { .stage-grid { grid-template-columns: 1fr; } }
+  .pane {
+    background: #faf9f6; border-radius: 11px; padding: 8px 9px 9px;
+    display: flex; flex-direction: column; gap: 7px; min-width: 0;
+    border: 1px solid var(--border);
+  }
+  .pane.ref { border-top: 2.5px solid var(--green); }
+  .pane.usr { border-top: 2.5px solid var(--red); }
+  .pane-body {
+    display: grid; gap: 9px; align-items: stretch; flex: 1; min-width: 0;
+  }
+  .pane.ref .pane-body { grid-template-columns: minmax(215px, 248px) minmax(0, 1fr); }
+  .pane.usr .pane-body { grid-template-columns: minmax(0, 1fr) minmax(215px, 248px); }
+  .pane-canvas-col {
+    display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 0; justify-content: center;
+  }
+  .side-diag {
+    position: relative; overflow: hidden; border-radius: 9px; padding: 11px 11px 10px;
+    display: flex; flex-direction: column; gap: 8px; font-size: 12px; line-height: 1.5;
+    border: 1px solid var(--border);
+    transition: border-color 0.16s, background 0.16s;
+  }
+  .side-diag.ref { background: #f3faf6; border-color: rgba(31, 138, 91, 0.22); }
+  .side-diag.usr { background: #fdf5f5; border-color: rgba(201, 74, 74, 0.22); }
+  .side-diag.ref.is-frozen {
+    border-color: var(--green); background: #eaf7f0;
+    box-shadow: 0 0 0 1px rgba(31, 138, 91, 0.25);
+  }
+  .side-diag.usr.is-frozen {
+    border-color: var(--red); background: #fbecec;
+    box-shadow: 0 0 0 1px rgba(201, 74, 74, 0.28);
+  }
+  .diag-prog {
+    position: absolute; top: 0; left: 0; right: 0; height: 2.5px;
+    background: rgba(28, 25, 23, 0.08);
+  }
+  .diag-prog > i { display: block; height: 100%; width: 0%; transition: none; }
+  .side-diag.ref .diag-prog > i { background: var(--green); }
+  .side-diag.usr .diag-prog > i { background: var(--red); }
+  .side-diag-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; }
+  .side-diag-title { font-size: 13px; font-weight: 600; color: var(--text); line-height: 1.4; }
+  .side-diag-block {
+    background: #ffffff; border: 1px solid rgba(28, 25, 23, 0.08);
+    border-radius: 7px; padding: 7px 9px;
+  }
+  .side-diag-lbl { font-size: 11px; font-weight: 600; margin-bottom: 3px; display: block; letter-spacing: 0.2px; }
+  .side-diag-lbl.ok { color: #166534; }
+  .side-diag-lbl.why { color: #1e5a99; }
+  .side-diag-lbl.bad { color: #b42318; }
+  .side-diag-lbl.fix { color: #9a5b13; }
+  .side-diag-txt { color: var(--text-soft); font-size: 12px; line-height: 1.52; }
+  .freeze-actions {
+    margin-top: auto; padding-top: 4px; display: flex; gap: 6px;
+  }
+  .freeze-actions button { flex: 1; justify-content: center; padding: 5px 7px; font-size: 11.5px; }
+  .pause-group {
+    display: inline-flex; align-items: center; gap: 5px; flex-wrap: wrap;
+    padding: 2px 6px; border-radius: 8px;
+    background: var(--amber-soft); border: 1px solid rgba(181, 118, 20, 0.26);
+  }
+  select.mini-sel {
+    padding: 2px 6px; font-size: 11.5px; border-radius: 6px; background: #ffffff;
+    border-color: rgba(28, 25, 23, 0.14); color: var(--text-soft);
+  }
+  @media (max-width: 1180px) {
+    .pane.ref .pane-body, .pane.usr .pane-body { grid-template-columns: 1fr; }
+    .pane.ref .side-diag { order: 2; }
+    .pane.ref .pane-canvas-col { order: 1; }
+  }
+  .pane-head {
+    width: 100%; display: flex; justify-content: space-between; align-items: center;
+    gap: 6px; font-size: 12px; min-height: 22px; padding: 0 2px;
+  }
+  .pane-head-left { display: flex; align-items: center; gap: 7px; min-width: 0; }
+  .pane-title { font-weight: 600; font-size: 12.5px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pane-head-right { display: flex; align-items: center; gap: 7px; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+  canvas.stage {
+    width: 100%;
+    max-width: min(460px, 50vh);
+    aspect-ratio: 1 / 1;
+    background: #ebe8e0;
+    border-radius: 8px;
+    display: block;
+    border: 1px solid rgba(28, 25, 23, 0.08);
+  }
+  @media (max-height: 760px) {
+    canvas.stage { max-width: min(420px, 46vh); }
+  }
+  @media (max-width: 860px) {
+    canvas.stage { max-width: 520px; }
+  }
+  .badge.p0 { background: #fbe9e9; color: #b42318; border: 1px solid rgba(201, 74, 74, 0.36); }
+  .badge.p1 { background: #fdf0e6; color: #a84814; border: 1px solid rgba(217, 119, 54, 0.34); }
+  .badge.p2 { background: #fcf4e3; color: #8c5608; border: 1px solid rgba(181, 118, 20, 0.32); }
+  .bm-btn.is-p0 { border-color: rgba(201, 74, 74, 0.32); color: #a62b22; background: #fdf2f2; }
+  .bm-btn.is-p1 { border-color: rgba(217, 119, 54, 0.32); color: #9a4416; background: #fef5ee; }
+  .ghost-diag-bar {
+    width: 100%; max-width: 960px; display: grid; grid-template-columns: 1fr 1fr; gap: 9px;
+  }
+  @media (max-width: 720px) { .ghost-diag-bar { grid-template-columns: 1fr; } }
+
+  .ghost-wrap { display: none; flex-direction: column; align-items: center; gap: 9px; }
+  .ghost-wrap.show { display: flex; }
+  canvas.ghost {
+    width: 100%; max-width: min(520px, 48vh); aspect-ratio: 1 / 1;
+    background: #ebe8e0; border-radius: 10px; border: 1px solid var(--border-strong);
+  }
+
+  /* 播放控制条 */
+  .ctrl-card { padding: 10px 14px; display: flex; flex-direction: column; gap: 8px; }
+  .timeline-row { display: flex; flex-direction: column; gap: 6px; }
+  input[type="range"] {
+    -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-runnable-track {
+    height: 4px; background: rgba(28, 25, 23, 0.14); border-radius: 999px;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; appearance: none;
+    width: 14px; height: 14px; border-radius: 50%; margin-top: -5px;
+    background: #292524; border: 2px solid #ffffff;
+    box-shadow: 0 1px 3px rgba(28, 25, 23, 0.28);
+    transition: transform 0.12s;
+  }
+  input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.12); }
+  #timeline { width: 100%; height: 14px; margin: 0; }
+  #timeBadge, #pauseBadge, #metaLeft, #metaRight, .m-ref, .m-usr { font-variant-numeric: tabular-nums; }
+  .bookmark-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+  .bm-btn {
+    padding: 3px 9px; border-radius: 6px; font-size: 11px; font-weight: 500;
+    background: var(--panel2); border: 1px solid var(--border); color: var(--text-soft);
+  }
+  .bm-btn:hover { border-color: var(--border-strong); color: var(--text); background: var(--panel3); }
+  .bm-btn.is-contact { border-color: rgba(31, 138, 91, 0.34); color: #166534; background: #eef8f3; }
+  .bm-btn.is-warn { border-color: rgba(201, 74, 74, 0.32); color: #a62b22; }
+  .bm-btn.is-amber { border-color: rgba(181, 118, 20, 0.32); color: #8c5608; background: #fcf6e8; }
+  .bm-btn.current { background: #292524; border-color: #292524; color: #ffffff; font-weight: 600; }
+
+  .fine-bar {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 8px; padding-top: 8px; border-top: 1px solid var(--border);
+  }
+
+  /* 底部轻提示 */
+  .caveat-line {
+    font-size: 11.5px; color: var(--muted);
+    border-top: 1px solid var(--border); padding-top: 6px;
+  }
+
+  /* 底部 Tab 区 */
+  .tabs-head {
+    display: flex; align-items: center; gap: 4px;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 8px; margin-bottom: 11px;
+  }
+  .tab-btn {
+    background: transparent; border: 1px solid transparent; color: var(--muted);
+    padding: 5px 12px; border-radius: 7px; font-size: 12.5px; font-weight: 500;
+  }
+  .tab-btn:hover { color: var(--text); background: var(--panel2); border-color: var(--border); }
+  .tab-btn.active { background: var(--panel3); color: var(--text); font-weight: 600; border-color: var(--border-strong); }
+  .tab-pane { display: none; }
+  .tab-pane.active { display: block; }
+
+  .metrics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 10px; }
+  @media (max-width: 820px) { .metrics { grid-template-columns: repeat(2, 1fr); } }
+  .m-card { background: var(--panel2); border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; }
+  .m-title { font-size: 11.5px; color: var(--muted); }
+  .m-vals { display: flex; justify-content: space-between; align-items: baseline; margin-top: 5px; gap: 4px; }
+  .m-ref { color: #1f8a5b; font-size: 15px; font-weight: 600; }
+  .m-usr { color: #c94a4a; font-size: 15px; font-weight: 600; }
+  .m-pill {
+    display: inline-block; margin-top: 5px; font-size: 11px; padding: 1px 7px;
+    border-radius: 5px; font-weight: 500;
+  }
+  .m-pill.ok { background: #e8f5ee; color: #166534; }
+  .m-pill.warn { background: #fcf3df; color: #8c5608; }
+  .m-pill.bad { background: #fbeaea; color: #b42318; }
+  .m-pill.na { background: rgba(28, 25, 23, 0.06); color: var(--muted); }
+
+  .sparks { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  @media (max-width: 800px) { .sparks { grid-template-columns: 1fr; } }
+  .spark-box { background: #faf9f6; border: 1px solid var(--border); border-radius: 9px; padding: 9px 11px; }
+  .spark-box canvas { width: 100%; height: 110px; display: block; cursor: pointer; border-radius: 6px; border: 1px solid rgba(28, 25, 23, 0.06); }
+
+  .ai-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .prog-track { width: 160px; height: 6px; background: var(--panel3); border-radius: 999px; overflow: hidden; display: none; }
+  .prog-fill { height: 100%; width: 0%; background: var(--green); transition: width 0.12s; }
+  .alert-err {
+    width: 100%; margin-top: 8px; padding: 8px 11px; border-radius: 8px; display: none;
+    background: var(--red-soft); border: 1px solid var(--red-line); color: #9a2720; font-size: 12px;
+  }
+
+  .todo-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; }
+  @media (max-width: 860px) { .todo-list { grid-template-columns: 1fr; } }
+  .todo-item {
+    display: flex; align-items: flex-start; gap: 8px; padding: 10px 11px;
+    border-radius: 9px; background: #faf9f6; border: 1px solid var(--border); cursor: pointer;
+    transition: border-color 0.14s, background 0.14s;
+  }
+  .todo-item:hover { border-color: var(--border-strong); background: var(--panel2); }
+  .todo-item input { margin-top: 3px; accent-color: var(--green); }
+
+  /* 模态框 */
+  .modal-mask {
+    position: fixed; inset: 0; background: rgba(28, 25, 23, 0.42);
+    display: none; align-items: center; justify-content: center; z-index: 99; padding: 16px;
+  }
+  .modal-mask.show { display: flex; }
+  .modal {
+    background: #ffffff; border: 1px solid var(--border-strong);
+    border-radius: 14px; padding: 16px; width: 100%; max-width: 520px;
+    display: flex; flex-direction: column; gap: 10px;
+    box-shadow: 0 20px 50px rgba(28, 25, 23, 0.18);
+  }
+  .modal video { width: 100%; max-height: 280px; background: #000; border-radius: 8px; }
+  .exp-section {
+    background: #faf9f6; border: 1px solid var(--border);
+    border-radius: 10px; padding: 11px 12px; display: flex; flex-direction: column; gap: 7px;
+  }
+  .exp-section-title { font-size: 13px; font-weight: 600; color: var(--text); }
+  .exp-prog-track { width: 100%; height: 6px; background: var(--panel3); border-radius: 999px; overflow: hidden; display: none; }
+  .exp-prog-fill { height: 100%; width: 0%; background: var(--green); transition: width 0.1s; }
+  .growth-hint {
+    font-size: 12px; color: var(--text-soft); background: #faf9f6;
+    border: 1px solid var(--border); border-radius: 8px; padding: 7px 11px; margin-bottom: 10px;
+  }
+  .growth-table-wrap { overflow-x: auto; margin-bottom: 10px; }
+  .growth-table { width: 100%; border-collapse: collapse; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .growth-table th, .growth-table td {
+    padding: 7px 10px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap;
+  }
+  .growth-table th { font-size: 11.5px; font-weight: 600; color: var(--muted); background: var(--panel2); }
+  .growth-table tr.is-base { background: var(--green-soft); }
+  .growth-table tr.growth-row { cursor: pointer; transition: background 0.12s; }
+  .growth-table tr.growth-row:hover { background: var(--panel2); }
+  .growth-table tr.growth-row.is-cur { background: var(--red-soft); font-weight: 600; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <!-- 顶部单行极简工具栏 -->
+  <div class="card row between topbar">
+    <div class="title-block">
+      <h1>乒乓球动作复盘器</h1>
+      <span class="ver-tag">逐帧对照</span>
+    </div>
+
+    <div class="row">
+      <label class="sel-pill">
+        <span class="dot g"></span>
+        <select id="selLeft" title="选择参考动作（绿框）"></select>
+      </label>
+      <span class="sub">vs</span>
+      <label class="sel-pill">
+        <span class="dot r"></span>
+        <select id="selRight" title="选择对比动作（红框）"></select>
+      </label>
+    </div>
+
+    <div class="row">
+      <select id="selSkill" class="mini-sel" title="切换技术动作类型（影响阶段提示与自动诊断规则）">
+        <option value="fh_loop" selected>正手拉球</option>
+        <option value="bh_loop">反手撕拧</option>
+        <option value="serve">发球</option>
+        <option value="free">纯对比</option>
+      </select>
+      <select id="selHand" class="mini-sel" title="切换持拍手（轨迹、高光臂、警报与肩肘聚焦自动切换）">
+        <option value="right" selected>右手</option>
+        <option value="left">左手</option>
+      </select>
+      <div class="seg" role="group" aria-label="视图模式">
+        <button class="mode-btn active" data-mode="side">并排对比</button>
+        <button class="mode-btn" data-mode="ghost">鬼影叠影</button>
+        <button class="mode-btn" data-mode="skel">纯骨骼对比</button>
+      </div>
+      <span class="badge amber clickable" id="sourceBadgeTop" title="点击切换到 AI 33点骨骼追踪面板">预设骨骼</span>
+      <label class="btn" title="导入本地 MP4/WebM 视频并截取触球前后 25 帧">
+        导入新视频
+        <input type="file" id="videoUpload" accept="video/*" class="hidden" />
+      </label>
+      <button id="btnOpenExport" title="导出红绿拼接对比图 (PNG)、慢放对比视频 (WebM) 或独立片段 (.js)">导出</button>
+    </div>
+  </div>
+
+  <!-- 核心舞台 -->
+  <div class="card stage-card">
+    <div class="overlay-bar">
+      <div class="row" style="gap:8px;">
+        <div class="row" style="gap:5px;">
+          <span class="sub">预设：</span>
+          <div class="seg">
+            <button class="preset-btn active" data-preset="clean">清晰复盘</button>
+            <button class="preset-btn" data-preset="full">全量叠加</button>
+            <button class="preset-btn" data-preset="pure">纯净轨迹</button>
+          </div>
+        </div>
+        <div class="row" style="gap:5px;" title="左右画布自动以各自对应部位为中心同步放大；也可直接在画布上滚轮缩放、拖拽平移、双击复位">
+          <span class="sub">聚焦：</span>
+          <div class="seg">
+            <button class="zoom-btn active" data-zoom="full">全身</button>
+            <button class="zoom-btn" data-zoom="arm">肩肘</button>
+            <button class="zoom-btn" data-zoom="leg">下肢</button>
+            <button class="zoom-btn" data-zoom="head">上身</button>
+          </div>
+        </div>
+      </div>
+      <div class="row" style="gap:5px;">
+        <label class="chip"><input type="checkbox" id="chkTrail" checked /> 发光挥拍轨迹</label>
+        <label class="chip"><input type="checkbox" id="chkSkel" checked /> 轻量化骨骼</label>
+        <label class="chip"><input type="checkbox" id="chkHead" checked /> 头顶基准线</label>
+        <label class="chip"><input type="checkbox" id="chkElbow" checked /> 肩/肘警报</label>
+        <label class="chip" title="慢放播放时融合相邻帧消除跳帧感；暂停与单帧步进始终显示 100% 清晰原帧"><input type="checkbox" id="chkBlend" checked /> 帧间柔化</label>
+        <span class="pause-group" title="重点功能：播放遇到严重错误自动清晰定格，方便边看画面边读两侧错因与标准做法">
+          <label class="chip" style="background:transparent;border:none;padding:1px 4px;color:#8c5608;font-weight:600;"><input type="checkbox" id="chkPause" checked /> 关键帧停顿</label>
+          <select id="pauseScope" class="mini-sel" title="选择自动停顿范围">
+            <option value="severe" selected>仅严重错误(P0/P1)</option>
+            <option value="all">全部关键帧(7处)</option>
+          </select>
+          <select id="pauseDur" class="mini-sel" title="选择每次定格停顿多久">
+            <option value="1800">1.8s</option>
+            <option value="2500" selected>2.5s</option>
+            <option value="4000">4.0s</option>
+            <option value="0">手动继续</option>
+          </select>
+        </span>
+      </div>
+    </div>
+
+    <div id="sideStage" class="stage-grid">
+      <div class="pane ref">
+        <div class="pane-head">
+          <div class="pane-head-left">
+            <span class="dot g"></span>
+            <span class="pane-title" id="lblLeft">参考动作</span>
+          </div>
+          <div class="pane-head-right">
+            <span class="badge green hidden" id="statusLeft"></span>
+            <span class="sub" id="metaLeft">帧 1/25</span>
+          </div>
+        </div>
+        <div class="pane-body">
+          <aside class="side-diag ref" id="diagCardRef">
+            <div class="diag-prog"><i id="diagProgRef"></i></div>
+            <div class="side-diag-head">
+              <span class="badge green">标准做法</span>
+              <span class="badge green" id="coachRefPhase">触球瞬间</span>
+            </div>
+            <div class="side-diag-title" id="coachRefTitle">示范标准动作</div>
+            <div class="side-diag-block">
+              <span class="side-diag-lbl ok">怎么做好</span>
+              <div class="side-diag-txt" id="coachRefText"></div>
+            </div>
+            <div class="side-diag-block">
+              <span class="side-diag-lbl why">动作原理</span>
+              <div class="side-diag-txt" id="coachRefWhy"></div>
+            </div>
+          </aside>
+          <div class="pane-canvas-col">
+            <canvas id="canvasL" class="stage" width="720" height="720"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="pane usr">
+        <div class="pane-head">
+          <div class="pane-head-left">
+            <span class="dot r"></span>
+            <span class="pane-title" id="lblRight">对比动作</span>
+          </div>
+          <div class="pane-head-right">
+            <span class="badge red hidden" id="statusRight"></span>
+            <span class="sub" id="metaRight">帧 1/25</span>
+          </div>
+        </div>
+        <div class="pane-body">
+          <div class="pane-canvas-col">
+            <canvas id="canvasR" class="stage" width="720" height="720"></canvas>
+          </div>
+          <aside class="side-diag usr" id="diagCardUsr">
+            <div class="diag-prog"><i id="diagProgUsr"></i></div>
+            <div class="side-diag-head">
+              <span class="badge p0" id="severityBadge">阶段提示</span>
+              <span class="badge red" id="phaseTag">触球瞬间</span>
+            </div>
+            <div class="side-diag-title" id="coachUsrTitle">对比动作诊断</div>
+            <div class="side-diag-block">
+              <span class="side-diag-lbl bad">错因分析</span>
+              <div class="side-diag-txt" id="coachUsrCause"></div>
+            </div>
+            <div class="side-diag-block">
+              <span class="side-diag-lbl fix">改法口令</span>
+              <div class="side-diag-txt" id="coachUsrFix"></div>
+            </div>
+            <div class="freeze-actions hidden" id="freezeActions">
+              <button id="btnResumeNow" class="primary">▶ 继续 (Space)</button>
+              <button id="btnLockFreeze">锁定细看</button>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+
+    <div id="ghostStage" class="ghost-wrap">
+      <div class="sub">推荐与「国手 · 正后方」或同机位新视频开启鬼影叠影，重叠更准确。</div>
+      <canvas id="canvasGhost" class="ghost" width="720" height="720"></canvas>
+      <div class="row" style="justify-content:center;">
+        <label class="sub">透明度 <input type="range" id="gAlpha" min="0.1" max="0.9" step="0.05" value="0.55" /></label>
+        <label class="sub">左右 <input type="range" id="gOffX" min="-120" max="120" step="2" value="0" /></label>
+        <label class="sub">上下 <input type="range" id="gOffY" min="-120" max="120" step="2" value="0" /></label>
+        <label class="sub">缩放 <input type="range" id="gScale" min="0.7" max="1.3" step="0.02" value="1" /></label>
+        <button id="btnGhostReset">重置对齐</button>
+      </div>
+      <div class="ghost-diag-bar">
+        <div class="side-diag ref" style="padding:7px 9px;">
+          <strong style="color:#166534;font-size:12px;" id="ghostRefTitle">标准做法</strong>
+          <div class="side-diag-txt" id="ghostRefText"></div>
+        </div>
+        <div class="side-diag usr" style="padding:7px 9px;">
+          <strong style="color:#b42318;font-size:12px;" id="ghostUsrTitle">错因与改法</strong>
+          <div class="side-diag-txt" id="ghostUsrText"></div>
+        </div>
+      </div>
+    </div>
+    <div class="caveat-line" id="caveatBanner"></div>
+  </div>
+
+  <!-- 一体化播放与逐帧控制条 -->
+  <div class="card ctrl-card">
+    <div class="row between">
+      <div class="row" style="gap:6px;">
+        <button id="btnPlay" class="primary">▶ 播放 (Space)</button>
+        <button id="btnPrev" title="后退一帧（清晰原帧）">◀ 上一帧 (←)</button>
+        <button id="btnNext" title="前进一帧（清晰原帧）">下一帧 (→) ▶</button>
+        <button id="btnPrevErr" title="跳到上一个严重错误帧 ([)">⏮ 上一错帧</button>
+        <button id="btnNextErr" title="跳到下一个严重错误帧 (])">下一错帧 ⏭</button>
+        <button id="btnContact" title="跳转到触球 0ms 基准帧">触球 0ms (C)</button>
+      </div>
+      <div class="row" style="gap:6px;">
+        <span class="badge blue" id="timeBadge">0 ms（触球）</span>
+        <span class="badge amber hidden" id="pauseBadge">⏸ 定格中</span>
+        <div class="seg">
+          <button class="spd-btn" data-spd="0.1">0.1×</button>
+          <button class="spd-btn active" data-spd="0.25">0.25×</button>
+          <button class="spd-btn" data-spd="0.5">0.5×</button>
+          <button class="spd-btn" data-spd="1">1.0×</button>
+        </div>
+        <button id="btnToggleFine" class="ghost-btn">偏移与循环</button>
+      </div>
+    </div>
+
+    <div class="timeline-row">
+      <input type="range" id="timeline" min="-700" max="500" step="1" value="0" />
+      <div class="bookmark-bar" id="bookmarkBar"></div>
+    </div>
+
+    <div class="fine-bar hidden" id="fineBar">
+      <div class="row">
+        <label class="sub">参考微调(帧) <input type="number" id="offLeft" min="-8" max="8" value="0" style="width:52px;" /></label>
+        <label class="sub">对比微调(帧) <input type="number" id="offRight" min="-8" max="8" value="0" style="width:52px;" /></label>
+      </div>
+      <div class="row">
+        <label class="chip"><input type="checkbox" id="chkAB" /> A-B 循环(ms)</label>
+        <span class="sub">从</span>
+        <input type="number" id="abStart" min="-700" max="400" step="50" value="-300" style="width:66px;" />
+        <span class="sub">到</span>
+        <input type="number" id="abEnd" min="-600" max="500" step="50" value="200" style="width:66px;" />
+        <label class="chip"><input type="checkbox" id="chkBeep" /> 节拍音(沉-炸-刹)</label>
+      </div>
+    </div>
+  </div>
+
+  <!-- 底部清晰分 Tab 功能区 -->
+  <div class="card">
+    <div class="tabs-head">
+      <button class="tab-btn active" data-tab="metrics">量化指标 & 同步曲线</button>
+      <button class="tab-btn" data-tab="ai">AI 33点骨骼追踪</button>
+      <button class="tab-btn" data-tab="todo">练球 3 顺位打卡</button>
+      <button class="tab-btn" data-tab="growth">成长趋势</button>
+      <span class="sub" style="margin-left:auto;">快捷键：Space 播放/继续 · ←/→ 逐帧 · [/] 错帧跳转 · C 触球</span>
+    </div>
+
+    <div class="tab-pane active" id="tab-metrics">
+      <div class="metrics" id="metricsGrid"></div>
+      <div class="sparks">
+        <div class="spark-box">
+          <div class="row between" style="margin-bottom:4px;">
+            <span class="sub" style="color:var(--text);font-weight:600;">头部高度曲线（越平越稳 · 点击可跳转）</span>
+            <span class="sub"><span style="color:var(--green);">● 参考</span>　<span style="color:var(--red);">● 对比</span></span>
+          </div>
+          <canvas id="sparkHead" width="560" height="110"></canvas>
+        </div>
+        <div class="spark-box">
+          <div class="row between" style="margin-bottom:4px;">
+            <span class="sub" style="color:var(--text);font-weight:600;">右手腕挥拍速度（峰值贴近 0ms · 点击可跳转）</span>
+            <span class="sub"><span style="color:var(--green);">● 参考</span>　<span style="color:var(--red);">● 对比</span></span>
+          </div>
+          <canvas id="sparkSpeed" width="560" height="110"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-pane" id="tab-ai">
+      <div class="ai-bar">
+        <button id="btnRunAI" class="primary">运行 AI 33点骨骼追踪</button>
+        <span class="badge amber" id="sourceBadge">数据源：预设骨骼</span>
+        <button id="btnUsePreset" class="hidden">切回预设</button>
+        <div class="prog-track" id="aiProgTrack"><div class="prog-fill" id="aiProgFill"></div></div>
+        <span class="sub" id="aiStatus">就绪（已内置离线 MediaPipe AI 模型，通过「启动复盘器.bat」打开即可断网秒跑）</span>
+        <label class="btn" style="margin-left:auto;font-size:12px;" title="若无法访问 Google 模型库，可手动选择本地 pose_landmarker_lite.task 文件">
+          加载本地 .task 模型
+          <input type="file" id="taskUpload" accept=".task,.tflite,*/*" class="hidden" />
+        </label>
+      </div>
+      <div id="aiError" class="alert-err"></div>
+    </div>
+
+    <div class="tab-pane" id="tab-todo">
+      <div class="todo-list">
+        <label class="todo-item"><input type="checkbox" data-todo="p1" /><span><strong>#1 下肢重心与蹬转</strong><br/><span class="sub">准备保持微蹲，蹬地转髋带动重心交换（可按自身情况修改）</span></span></label>
+        <label class="todo-item"><input type="checkbox" data-todo="p2" /><span><strong>#2 手臂结构与收拍</strong><br/><span class="sub">保持大臂前送、肘部稳定与及时制动还原</span></span></label>
+        <label class="todo-item"><input type="checkbox" data-todo="p3" /><span><strong>#3 击球节奏与衔接</strong><br/><span class="sub">引拍流畅不停顿，随挥结束迅速回位准备下一板</span></span></label>
+      </div>
+    </div>
+
+    <div class="tab-pane" id="tab-growth">
+      <div class="growth-hint" id="growthHint">正在汇总个人练习记录…</div>
+      <div class="growth-table-wrap" id="growthTable"></div>
+      <div class="sparks">
+        <div class="spark-box">
+          <div class="row between" style="margin-bottom:4px;">
+            <span class="sub" style="color:var(--text);font-weight:600;">头部起伏与肘肩差趋势（虚线 = 当前左侧示范基准）</span>
+            <span class="sub"><span style="color:var(--red);">● 头部起伏↓</span>　<span style="color:var(--green);">● 肘肩差↑</span></span>
+          </div>
+          <canvas id="growthChart1" width="560" height="150"></canvas>
+        </div>
+        <div class="spark-box">
+          <div class="row between" style="margin-bottom:4px;">
+            <span class="sub" style="color:var(--text);font-weight:600;">准备膝角与低点停顿趋势（虚线 = 当前左侧示范基准）</span>
+            <span class="sub"><span style="color:var(--blue);">● 准备膝角↓</span>　<span style="color:var(--amber);">● 低点停顿↓</span></span>
+          </div>
+          <canvas id="growthChart2" width="560" height="150"></canvas>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 导入新视频模态框 -->
+<div id="importModal" class="modal-mask">
+  <div class="modal">
+    <strong style="font-size:15px;">导入新视频并标定「触球 0 ms」</strong>
+    <video id="impVideo" controls muted playsinline></video>
+    <div class="row">
+      <button id="btnAudioDetect" title="解析音轨高频瞬态能量，自动找出视频中各板击球时间点">听声自动找触球点</button>
+      <span class="sub" id="impAudioStatus"></span>
+    </div>
+    <div class="bookmark-bar" id="impHitList"></div>
+    <div class="row">
+      <label class="sub" style="flex:1;">拖动选触球帧：<input type="range" id="impSeek" min="0" max="10" step="0.02" value="0" style="width:66%;" /></label>
+      <span class="badge blue" id="impTimeLbl">0.00 s</span>
+    </div>
+    <div class="row">
+      <label class="sub" style="display:inline-flex;align-items:center;gap:8px;">人物放大取景 <input type="range" id="impZoom" min="1" max="2.2" step="0.05" value="1" style="width:110px;" /> <span id="impZoomLbl" class="badge amber">1.00×</span></label>
+      <label class="sub" style="display:inline-flex;align-items:center;gap:5px;">时长
+        <select id="impDur" class="mini-sel">
+          <option value="1.2" selected>1.2s 单板精抠</option>
+          <option value="3.0">3.0s 多板衔接</option>
+          <option value="5.0">5.0s 实战回合</option>
+        </select>
+      </label>
+      <label class="sub" style="display:inline-flex;align-items:center;gap:5px;">帧率
+        <select id="impFps" class="mini-sel">
+          <option value="30" selected>30 fps</option>
+          <option value="60">60 fps</option>
+          <option value="20">20 fps</option>
+        </select>
+      </label>
+    </div>
+    <div class="row">
+      <label class="sub">片段名称：</label>
+      <input type="text" id="impName" value="我的新练习" style="flex:1;" />
+    </div>
+    <div class="sub" id="impNote">将从触球帧前 0.70s 到后 0.50s 按所选帧率自动采样 720×720 高清帧，无需 ffmpeg。</div>
+    <div class="row" style="justify-content:flex-end;">
+      <button id="btnImpCancel">取消</button>
+      <button id="btnImpExtract" class="primary">提取高清帧并加入对比</button>
+    </div>
+  </div>
+</div>
+
+<!-- 导出面板模态框 -->
+<div id="exportModal" class="modal-mask">
+  <div class="modal" style="max-width:540px;">
+    <div class="row between">
+      <strong style="font-size:15px;">导出对比成品与片段备份</strong>
+      <button id="btnExpClose" class="ghost-btn">关闭</button>
+    </div>
+
+    <div class="exp-section">
+      <div class="exp-section-title">1. 红绿拼接关键帧对照图 (PNG)</div>
+      <div class="sub">自动按「绿框 = 参考示范 · 红框 = 当前动作」并排拼接，附错因分析、改法口令与当前叠加层（聚焦/轨迹/骨骼）。</div>
+      <div class="row between">
+        <label class="sub" style="display:inline-flex;align-items:center;gap:6px;">导出范围
+          <select id="expPngScope" class="mini-sel">
+            <option value="severe" selected>仅严重错误 (P0/P1)</option>
+            <option value="all">全部关键帧</option>
+            <option value="current">仅当前定格帧</option>
+          </select>
+        </label>
+        <button id="btnExpPng" class="primary">导出对比长图 (.png)</button>
+      </div>
+    </div>
+
+    <div class="exp-section">
+      <div class="exp-section-title">2. 慢放对比视频 (WebM)</div>
+      <div class="sub">在浏览器本地离屏合成 1280×680 对比短视频，方便直接发微信或手机复看。录制期间请保持本标签页前台。</div>
+      <div class="row between">
+        <div class="row" style="gap:10px;">
+          <label class="sub" style="display:inline-flex;align-items:center;gap:5px;">倍速
+            <select id="expVidSpeed" class="mini-sel">
+              <option value="0.25" selected>0.25×</option>
+              <option value="0.5">0.5×</option>
+            </select>
+          </label>
+          <label class="chip"><input type="checkbox" id="chkExpFreeze" checked /> 错帧定格 1.5s 字幕</label>
+        </div>
+        <div class="row" style="gap:6px;">
+          <button id="btnExpVidCancel" class="hidden">取消录制</button>
+          <button id="btnExpVid" class="primary">录制导出 (.webm)</button>
+        </div>
+      </div>
+      <div class="exp-prog-track" id="expProgTrack"><div class="exp-prog-fill" id="expProgFill"></div></div>
+    </div>
+
+    <div class="exp-section">
+      <div class="exp-section-title">3. 独立片段文件 (.js)</div>
+      <div class="row between">
+        <span class="sub">导出当前右侧片段，放入 <code>clips/</code> 目录并在清单加一行即可永久入库。</span>
+        <button id="btnExportClip">导出右侧片段 (.js)</button>
+      </div>
+    </div>
+
+    <div class="sub" id="expStatus">就绪（全部导出均在本地浏览器完成，不上传视频）。</div>
+  </div>
+</div>
+
+<script>
+  window.PINGPONG_DATA = { fps: 30, width: 720, height: 720, clips: {} };
+  window.REGISTER_PINGPONG_CLIP = function (clip) {
+    if (clip && clip.id) window.PINGPONG_DATA.clips[clip.id] = clip;
+  };
+</script>
+<!-- 片段清单：新增视频只需放入 clips/ 目录并在此追加一行 <script>，例如： -->
+<!-- <script src="./clips/me_20261225.js"></script> -->
+<script src="./viz_pro.js"></script>
+<script src="./export_growth.js"></script>
+<script src="./app.js"></script>
+<script>
+  (function () {
+    var clips = window.PINGPONG_DATA && window.PINGPONG_DATA.clips;
+    if (!clips || Object.keys(clips).length > 0) return;
+    var bar = document.createElement("div");
+    bar.style.cssText = "position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:90;max-width:740px;width:calc(100% - 32px);background:#fffdf8;border:1px solid rgba(31,138,91,0.38);border-radius:11px;padding:10px 14px;box-shadow:0 8px 24px rgba(28,25,23,0.14);display:flex;align-items:center;gap:12px;font-size:12.5px;color:#1c1917;line-height:1.5;";
+    bar.innerHTML = '<span><strong>新手提示：</strong>当前为通用空库版（不含他人视频）。点击右上角<strong>「导入新视频」</strong>添加自己的第一段打球视频；再导一段参考或历史视频，就能开启左右对齐对比。想长期保存请按 <code>README.md</code> 操作。</span><button type="button" style="flex-shrink:0;">知道了</button>';
+    bar.querySelector("button").addEventListener("click", function () { bar.remove(); });
+    document.body.appendChild(bar);
+  })();
+</script>
+</body>
+</html>
